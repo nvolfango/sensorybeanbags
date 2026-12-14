@@ -428,6 +428,11 @@
     if (order.items && order.items.length) {
       row("Order", el("ul", {}, order.items.map(function (i) { return el("li", { text: i.quantity + " × " + i.name }); })));
     }
+    if (order.delivery) {
+      row("Delivery", order.delivery.method === "cork"
+        ? "Cork city delivery, free"
+        : "Courier or An Post" + (order.delivery.charge != null ? ", " + euro(order.delivery.charge) : ""));
+    }
     if (order.deliverTo && order.deliverTo.lines.length) {
       row("Delivering to", el("span", { text: [order.deliverTo.name].concat(order.deliverTo.lines).filter(Boolean).join(", ") }));
     }

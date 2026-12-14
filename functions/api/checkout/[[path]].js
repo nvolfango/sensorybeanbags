@@ -156,21 +156,24 @@ export function orderPayload(priced, cat) {
 }
 
 /**
- * The delivery method as a line of its own, priced at nothing: the charge
- * itself stays in the amount's shipping breakdown. Item lines are what
- * PayPal shows Julie with each payment, so this is where she sees how the
- * order is to be delivered.
+ * The delivery method as a line of its own, at EUR 0: the charge itself stays
+ * in the amount's shipping breakdown. Item lines are what PayPal shows with
+ * each payment, to Julie and to the buyer alike, so the name says it is a
+ * method, not a price, and the courier one says the charge is under shipping.
  */
+export const DELIVERY_SKU = "delivery-";
+
 export function deliveryLine(priced) {
   const courier = priced.delivery === "courier";
   return {
-    name: courier ? "Delivery: courier or An Post" : "Delivery: free Cork city delivery",
+    name: courier ? "Delivery method: courier or An Post (charged as shipping)" : "Delivery method: free Cork city delivery",
     description: courier
-      ? `EUR ${priced.deliveryTotal} for ${priced.count} ${priced.count === 1 ? "beanbag" : "beanbags"}, shown as shipping.`
-      : "No delivery charge. Julie delivers in the Cork city area.",
-    sku: "delivery-" + priced.delivery,
+      ? `Shipping charge: EUR ${priced.deliveryTotal} for ${priced.count} ${priced.count === 1 ? "beanbag" : "beanbags"}.`
+      : "Free delivery in the Cork city area.",
+    sku: DELIVERY_SKU + priced.delivery,
     unit_amount: money(0),
     quantity: "1",
+    category: "PHYSICAL_GOODS",
   };
 }
 
@@ -258,8 +261,22 @@ function summary(order, unitFromBefore) {
       name: (shipping.name && shipping.name.full_name) || null,
       lines: [address.address_line_1, address.address_line_2, address.admin_area_2, address.admin_area_1, address.postal_code, address.country_code].filter(Boolean),
     },
-    items: items.map((i) => ({ name: i.name, quantity: Number(i.quantity), unit: i.unit_amount ? Number(i.unit_amount.value) : null })),
+    items: items
+      .filter((i) => !String(i.sku || "").startsWith(DELIVERY_SKU))
+      .map((i) => ({ name: i.name, quantity: Number(i.quantity), unit: i.unit_amount ? Number(i.unit_amount.value) : null })),
+    delivery: deliveryOf(unit, unitFromBefore, items),
   };
+}
+
+/** How the order is delivered and what that cost, for the thank-you panel. */
+function deliveryOf(unit, unitFromBefore, items) {
+  const line = items.find((i) => String(i.sku || "").startsWith(DELIVERY_SKU));
+  const fromId = /^delivery=(courier|cork)$/.exec(unit.custom_id || (unitFromBefore && unitFromBefore.custom_id) || "");
+  const method = line ? String(line.sku).slice(DELIVERY_SKU.length) : fromId ? fromId[1] : null;
+  if (!method) return null;
+  const amount = (unit.amount && unit.amount.breakdown) ? unit.amount : (unitFromBefore && unitFromBefore.amount) || {};
+  const shipping = amount.breakdown && amount.breakdown.shipping;
+  return { method, charge: shipping ? Number(shipping.value) : null };
 }
 
 /** Eircodes for County Cork start with P or T, and nobody else's do. */

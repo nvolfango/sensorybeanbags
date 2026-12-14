@@ -100,8 +100,11 @@ directly. Source is `src/pages/notes.html`; keep it in step with this file.
   point she chooses, with an Eircode required for free delivery either way.
   She chose to hold off; she sorts any such order out with the customer.
   Meanwhile every PayPal order carries its delivery method as a EUR 0 item
-  line ("Delivery: free Cork city delivery" or "Delivery: courier or An
-  Post"), so she can spot them.
+  line ("Delivery method: free Cork city delivery" or "Delivery method:
+  courier or An Post (charged as shipping)"), so she can spot them. The
+  order description and custom ID already named the method, but Julie did
+  not see it there; check on the next order that she sees the item line.
+  The thank-you page shows delivery as its own row, not as an item.
 - **Returns wording for online orders.** The old site's refunds page gave the
   14-day cooling-off for anything "not made specially for you"; the new FAQ
   says everything is made to order and cannot be returned for a change of

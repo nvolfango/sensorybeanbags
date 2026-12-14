@@ -40,6 +40,17 @@ export function startMockPayPal(port = 0) {
       return send(401, { name: "NOT_AUTHORIZED" });
     }
     if (req.method === "POST" && url.pathname === "/v2/checkout/orders") {
+      // Like PayPal: item lines must add up to item_total, and amounts must too
+      for (const u of body.purchase_units) {
+        const b = u.amount.breakdown;
+        if (b && u.items) {
+          const sum = u.items.reduce((n, i) => n + Number(i.unit_amount.value) * Number(i.quantity), 0);
+          if (sum.toFixed(2) !== b.item_total.value) return send(422, { name: "UNPROCESSABLE_ENTITY", details: [{ issue: "ITEM_TOTAL_MISMATCH" }] });
+          const total = Number(b.item_total.value) + Number((b.shipping || {}).value || 0);
+          if (total.toFixed(2) !== u.amount.value) return send(422, { name: "UNPROCESSABLE_ENTITY", details: [{ issue: "AMOUNT_MISMATCH" }] });
+        }
+        if (u.items && u.items.some((i) => Number(i.unit_amount.value) < 0)) return send(422, { name: "UNPROCESSABLE_ENTITY", details: [{ issue: "INVALID_PARAMETER_VALUE" }] });
+      }
       const id = "ORDER" + String(nextId++).padStart(5, "0");
       orders.set(id, { id, status: "CREATED", intent: body.intent, purchase_units: body.purchase_units.map((u) => ({ ...u })) });
       return send(201, { id, status: "CREATED" });
