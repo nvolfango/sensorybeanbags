@@ -91,6 +91,17 @@ directly. Source is `src/pages/notes.html`; keep it in step with this file.
   figure per size in `assets/data/catalogue.json`. Cork city is the customer's
   own choice; the function refuses the payment if the address is not in
   County Cork at all, and Julie judges the rest.
+- **Free Cork delivery is checked by county, not city (December 2026), on
+  hold.** The first real order was a County Cork address outside the city
+  with free delivery: the function only refuses free delivery outside County
+  Cork (Eircode P or T, or "Cork" in the address). Julie was sent notes
+  ("Delivery charges on online orders", Word) offering free delivery by Cork
+  city Eircode (T12, T23, plus any areas she names) or by distance from a base
+  point she chooses, with an Eircode required for free delivery either way.
+  She chose to hold off; she sorts any such order out with the customer.
+  Meanwhile every PayPal order carries its delivery method as a EUR 0 item
+  line ("Delivery: free Cork city delivery" or "Delivery: courier or An
+  Post"), so she can spot them.
 - **Returns wording for online orders.** The old site's refunds page gave the
   14-day cooling-off for anything "not made specially for you"; the new FAQ
   says everything is made to order and cannot be returned for a change of

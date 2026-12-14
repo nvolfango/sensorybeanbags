@@ -149,9 +149,28 @@ export function orderPayload(priced, cat) {
           unit_amount: money(l.unit),
           quantity: String(l.qty),
           category: "PHYSICAL_GOODS",
-        })),
+        })).concat([deliveryLine(priced)]),
       },
     ],
+  };
+}
+
+/**
+ * The delivery method as a line of its own, priced at nothing: the charge
+ * itself stays in the amount's shipping breakdown. Item lines are what
+ * PayPal shows Julie with each payment, so this is where she sees how the
+ * order is to be delivered.
+ */
+export function deliveryLine(priced) {
+  const courier = priced.delivery === "courier";
+  return {
+    name: courier ? "Delivery: courier or An Post" : "Delivery: free Cork city delivery",
+    description: courier
+      ? `EUR ${priced.deliveryTotal} for ${priced.count} ${priced.count === 1 ? "beanbag" : "beanbags"}, shown as shipping.`
+      : "No delivery charge. Julie delivers in the Cork city area.",
+    sku: "delivery-" + priced.delivery,
+    unit_amount: money(0),
+    quantity: "1",
   };
 }
 

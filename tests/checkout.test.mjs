@@ -79,10 +79,24 @@ test("orderPayload adds up and names the colour on every item", () => {
   assert.equal(unit.amount.breakdown.item_total.value, "615.00");
   assert.equal(unit.amount.breakdown.shipping.value, "45.00");
   assert.equal(unit.custom_id, "delivery=courier");
-  assert.deepEqual(unit.items.map((i) => i.name), ["Large fleece sensory beanbag, Royal Blue", "Medium fleece sensory beanbag, Wine"]);
-  assert.deepEqual(unit.items.map((i) => i.quantity), ["1", "2"]);
-  assert.ok(unit.items.every((i) => i.category === "PHYSICAL_GOODS"));
+  assert.deepEqual(unit.items.map((i) => i.name), ["Large fleece sensory beanbag, Royal Blue", "Medium fleece sensory beanbag, Wine", "Delivery: courier or An Post"]);
+  assert.deepEqual(unit.items.map((i) => i.quantity), ["1", "2", "1"]);
+  assert.ok(unit.items.slice(0, 2).every((i) => i.category === "PHYSICAL_GOODS"));
+  const delivery = unit.items[2];
+  assert.equal(delivery.unit_amount.value, "0.00");
+  assert.equal(delivery.description, "EUR 45 for 3 beanbags, shown as shipping.");
+  // PayPal refuses an order whose item lines do not add up to item_total
+  const lines = unit.items.reduce((n, i) => n + Number(i.unit_amount.value) * Number(i.quantity), 0);
+  assert.equal(lines.toFixed(2), unit.amount.breakdown.item_total.value);
   assert.ok(unit.description.length <= 127);
+});
+
+test("free Cork delivery is named as such on its own line", () => {
+  const priced = checkout.priceBasket(catalogue, { items: [{ sku: "fleece-large", colour: "Purple", qty: 1 }], delivery: "cork" });
+  const line = checkout.orderPayload(priced, catalogue).purchase_units[0].items.at(-1);
+  assert.equal(line.name, "Delivery: free Cork city delivery");
+  assert.equal(line.sku, "delivery-cork");
+  assert.equal(line.unit_amount.value, "0.00");
 });
 
 test("inCountyCork recognises Cork by name or Eircode and nothing else", () => {
@@ -137,7 +151,8 @@ test("a full payment: create, approve in Ireland, capture", async () => {
   assert.equal(captured.data.amount.value, "660.00");
   assert.equal(captured.data.payer.name, "Test Buyer");
   assert.deepEqual(captured.data.deliverTo.lines, ["1 Main Street", "Douglas", "Co. Cork", "T12 AB12", "IE"]);
-  assert.equal(captured.data.items.length, 2);
+  assert.equal(captured.data.items.length, 3);
+  assert.equal(captured.data.items[2].name, "Delivery: courier or An Post");
   assert.equal(captured.data.items[1].quantity, 2);
 
   const again = await call("POST", "orders/" + created.data.id + "/capture");
